@@ -11,7 +11,6 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -29,18 +28,30 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      - name: Find project directory
+        run: |
+          if [ -f settings.gradle.kts ]; then
+            echo "PROJECT_DIR=." >> $GITHUB_ENV
+          elif [ -f NovaKeyboardUltimate/settings.gradle.kts ]; then
+            echo "PROJECT_DIR=NovaKeyboardUltimate" >> $GITHUB_ENV
+          else
+            echo "Gradle project not found!"
+            find . -maxdepth 4 -name settings.gradle.kts
+            exit 1
+          fi
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon clean assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Nova-Keyboard-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
